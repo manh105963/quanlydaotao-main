@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grade Scales</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="../css/adminlte.css" />
+  </head>
+  <body class="bg-body-tertiary">
+    <main class="container py-4">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+          <h3 class="mb-1">Bảng thang điểm</h3>
+          <p class="text-secondary mb-0">Quản lý dữ liệu bảng grade_scales</p>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal()">Thêm thang điểm</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+              <thead class="table-dark">
+                <tr>
+                  <th>Mã</th>
+                  <th>Điểm thấp nhất</th>
+                  <th>Điểm cao nhất</th>
+                  <th>Điểm chữ</th>
+                  <th>GPA</th>
+                  <th>Đạt</th>
+                  <th>Hiệu lực</th>
+                  <th style="width: 140px">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="gradeScaleTable">
+                <tr>
+                  <td colspan="8" class="text-center text-secondary">Đang tải...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div class="modal fade" id="gradeScaleModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modalTitle">Thêm thang điểm</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="gradeScaleId" />
+
+            <div class="mb-3">
+              <label class="form-label" for="scaleCode">Mã thang điểm</label>
+              <input class="form-control" id="scaleCode" placeholder="A+" />
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="minScore">Điểm thấp nhất</label>
+                <input class="form-control" id="minScore" type="number" min="0" max="10" step="0.01" />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="maxScore">Điểm cao nhất</label>
+                <input class="form-control" id="maxScore" type="number" min="0" max="10" step="0.01" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="letterGrade">Điểm chữ</label>
+                <input class="form-control" id="letterGrade" placeholder="A+" />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="gpaValue">GPA</label>
+                <input class="form-control" id="gpaValue" type="number" min="0" max="4" step="0.01" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="isPass">Trạng thái đạt</label>
+                <select class="form-select" id="isPass">
+                  <option value="true">Đạt</option>
+                  <option value="false">Không đạt</option>
+                </select>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="isActive">Hiệu lực</label>
+                <select class="form-select" id="isActive">
+                  <option value="true">Đang dùng</option>
+                  <option value="false">Ngưng dùng</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="button" class="btn btn-primary" onclick="saveGradeScale()">Lưu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      const API_URL = "http://localhost:8080/api/grade-scales";
+      const modal = new bootstrap.Modal(document.getElementById("gradeScaleModal"));
+
+      async function loadGradeScales() {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        if (!data.length) {
+          document.getElementById("gradeScaleTable").innerHTML =
+            '<tr><td colspan="8" class="text-center text-secondary">Chưa có dữ liệu</td></tr>';
+          return;
+        }
+
+        let html = "";
+        data.forEach((item) => {
+          html += `
+            <tr>
+              <td>${item.scaleCode ?? ""}</td>
+              <td>${formatNumber(item.minScore)}</td>
+              <td>${formatNumber(item.maxScore)}</td>
+              <td>${item.letterGrade ?? ""}</td>
+              <td>${formatNumber(item.gpaValue)}</td>
+              <td>${item.isPass ? "Đạt" : "Không đạt"}</td>
+              <td>${item.isActive ? "Đang dùng" : "Ngưng dùng"}</td>
+              <td>
+                <button class="btn btn-warning btn-sm me-1" onclick='editGradeScale(${JSON.stringify(item)})'>Sửa</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteGradeScale('${item.id}')">Xóa</button>
+              </td>
+            </tr>
+          `;
+        });
+        document.getElementById("gradeScaleTable").innerHTML = html;
+      }
+
+      function formatNumber(value) {
+        return value === null || value === undefined ? "" : Number(value).toFixed(2);
+      }
+
+      function openAddModal() {
+        document.getElementById("modalTitle").innerText = "Thêm thang điểm";
+        document.getElementById("gradeScaleId").value = "";
+        document.getElementById("scaleCode").value = "";
+        document.getElementById("minScore").value = "";
+        document.getElementById("maxScore").value = "";
+        document.getElementById("letterGrade").value = "";
+        document.getElementById("gpaValue").value = "";
+        document.getElementById("isPass").value = "true";
+        document.getElementById("isActive").value = "true";
+        modal.show();
+      }
+
+      function editGradeScale(item) {
+        document.getElementById("modalTitle").innerText = "Sửa thang điểm";
+        document.getElementById("gradeScaleId").value = item.id;
+        document.getElementById("scaleCode").value = item.scaleCode ?? "";
+        document.getElementById("minScore").value = item.minScore ?? "";
+        document.getElementById("maxScore").value = item.maxScore ?? "";
+        document.getElementById("letterGrade").value = item.letterGrade ?? "";
+        document.getElementById("gpaValue").value = item.gpaValue ?? "";
+        document.getElementById("isPass").value = String(Boolean(item.isPass));
+        document.getElementById("isActive").value = String(Boolean(item.isActive));
+        modal.show();
+      }
+
+      async function saveGradeScale() {
+        const id = document.getElementById("gradeScaleId").value;
+        const gradeScale = {
+          scaleCode: document.getElementById("scaleCode").value,
+          minScore: Number(document.getElementById("minScore").value),
+          maxScore: Number(document.getElementById("maxScore").value),
+          letterGrade: document.getElementById("letterGrade").value,
+          gpaValue: Number(document.getElementById("gpaValue").value),
+          isPass: document.getElementById("isPass").value === "true",
+          isActive: document.getElementById("isActive").value === "true",
+        };
+
+        await fetch(id ? `${API_URL}/${id}` : API_URL, {
+          method: id ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(gradeScale),
+        });
+
+        modal.hide();
+        loadGradeScales();
+      }
+
+      async function deleteGradeScale(id) {
+        if (!confirm("Bạn có chắc muốn xóa thang điểm này?")) return;
+
+        await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        loadGradeScales();
+      }
+
+      loadGradeScales();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+com\example\demo\grade_scales\repository\GradeScaleRepository.class
+com\example\demo\grade_scales\model\entity\GradeScale.class
+com\example\demo\grade_scales\service\GradeScaleService.class
+com\example\demo\grade_scales\controller\GradeScaleController.class
